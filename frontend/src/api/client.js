@@ -10,6 +10,8 @@ export class ApiError extends Error {
   }
 }
 
+const token = () => JSON.parse(sessionStorage.getItem('gymtrack_sesion'))?.token;
+
 export async function request(metodo, path, body) {
   if (usandoDemo) {
     const { handle } = await import('./mock/server.js');
@@ -22,7 +24,10 @@ export async function request(metodo, path, body) {
   try {
     r = await fetch(BASE + path, {
       method: metodo,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        ...(body && { 'Content-Type': 'application/json' }),
+        ...(token() && { Authorization: token() }),
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {

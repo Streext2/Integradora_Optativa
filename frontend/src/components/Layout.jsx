@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { ROLES, useSesion } from '../context/Sesion.jsx';
 import { api } from '../api/endpoints.js';
@@ -36,30 +36,13 @@ const hoyLargo = () => {
 };
 
 export default function Layout() {
-  const { rol, setRol, idSocio, setIdSocio } = useSesion();
-  const navigate = useNavigate();
+  const { rol, idSocio, salir } = useSesion();
   const { pathname } = useLocation();
   const socios = useApi(() => api.socios(), [rol, idSocio]);
   const socio = socios.data?.find((s) => s.id_socio === idSocio);
 
-  // Si el socio de la sesión fue eliminado, se toma el primero disponible.
-  useEffect(() => {
-    if (socios.data?.length && !socio) setIdSocio(socios.data[0].id_socio);
-  }, [socios.data, socio, setIdSocio]);
-
   // Al cambiar de pantalla se vuelve al inicio de la página.
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
-
-  // Si se abre directo la URL de otro rol (p. ej. un enlace a /recepcion/socios), se ajusta el rol.
-  useEffect(() => {
-    const dueno = Object.keys(NAV).find((r) => NAV[r].some((n) => pathname.startsWith(n.to)));
-    if (dueno && dueno !== rol) setRol(dueno);
-  }, [pathname, rol, setRol]);
-
-  const cambiarRol = (nuevo) => {
-    setRol(nuevo);
-    navigate(ROLES[nuevo].inicio);
-  };
 
   const reiniciar = async () => {
     if (!window.confirm('¿Restablecer los datos de demostración? Se perderán los cambios hechos.')) return;
@@ -117,19 +100,7 @@ export default function Layout() {
           </div>
 
           <div className="topbar-tools">
-            {rol === 'socio' && socios.data && socios.data.length > 1 && (
-              <label className="topbar-select">
-                <span className="sr-only">Socio de demostración</span>
-                <select className="input input-sm" value={idSocio} onChange={(e) => setIdSocio(Number(e.target.value))}>
-                  {socios.data.map((s) => <option key={s.id_socio} value={s.id_socio}>{s.nombre}</option>)}
-                </select>
-              </label>
-            )}
-            <div className="role-switch" role="group" aria-label="Ver como">
-              {Object.entries(ROLES).map(([k, r]) => (
-                <button key={k} type="button" aria-pressed={rol === k} onClick={() => cambiarRol(k)}>{r.nombre}</button>
-              ))}
-            </div>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={salir}>Cerrar sesión</button>
           </div>
         </header>
 

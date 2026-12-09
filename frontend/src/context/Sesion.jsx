@@ -1,6 +1,6 @@
 import { createContext, useContext, useState } from 'react';
 
-// Sesión de demostración: sin Cognito todavía, el rol y el socio se eligen en la barra lateral.
+// El rol y el socio salen del inicio de sesión.
 const SesionCtx = createContext(null);
 const CLAVE = 'gymtrack_sesion';
 
@@ -12,23 +12,25 @@ export const ROLES = {
 
 function leer() {
   try {
-    const s = JSON.parse(localStorage.getItem(CLAVE));
-    if (s && ROLES[s.rol] && Number.isInteger(s.idSocio)) return s;
+    const s = JSON.parse(sessionStorage.getItem(CLAVE));
+    if (s && ROLES[s.rol]) return s;
   } catch { /* nada */ }
-  return { rol: 'socio', idSocio: 1 };
+  return null;
 }
 
 export function SesionProvider({ children }) {
   const [sesion, setSesion] = useState(leer);
-  const actualizar = (cambios) =>
-    setSesion((s) => {
-      const nueva = { ...s, ...cambios };
-      try { localStorage.setItem(CLAVE, JSON.stringify(nueva)); } catch { /* nada */ }
-      return nueva;
-    });
+  const entrar = (nueva) => {
+    sessionStorage.setItem(CLAVE, JSON.stringify(nueva));
+    setSesion(nueva);
+  };
+  const salir = () => {
+    sessionStorage.removeItem(CLAVE);
+    setSesion(null);
+  };
 
   return (
-    <SesionCtx.Provider value={{ ...sesion, setRol: (rol) => actualizar({ rol }), setIdSocio: (idSocio) => actualizar({ idSocio }) }}>
+    <SesionCtx.Provider value={{ ...sesion, entrar, salir }}>
       {children}
     </SesionCtx.Provider>
   );
